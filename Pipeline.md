@@ -119,9 +119,9 @@ apptainer exec -B $PWD:/lustre06/project/6001026/dhaider/bb_data/split_pipeline/
 sbatch [[import.sh](http://import.sh/)](http://import.sh/)
 
 #from julies to local
-rsync -av [[larochelabdhwani1@129.173.32.88](mailto:larochelabdhwani1@129.173.32.88)](mailto:larochelabdhwani1@129.173.32.88):~/Diana/BB2014-2021a/raw_data/ rawdata
+rsync -av larochelab:~/Diana/BB2014-2021a/raw_data/ rawdata
 #from local to compute can.
-rsync -av rawdata/ [[dhaider@narval.computecanada.ca](mailto:dhaider@narval.computecanada.ca)](mailto:dhaider@narval.computecanada.ca):~/projects/def-rbeiko/dhaider/bb_data/split_pipeline/rawdata
+rsync -av rawdata/ dhaider@cc:~/projects/def-rbeiko/dhaider/bb_data/split_pipeline/rawdata
 
 - ***** EUKS **********
 
