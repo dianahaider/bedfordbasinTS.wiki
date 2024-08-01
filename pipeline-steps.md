@@ -67,18 +67,22 @@ pip install cutadapt
 find . -type f | xargs perl -pi -e 's/\/home\/$USER/~/g'
 ```
 
-#copy all data separated by years, move each raw files into /year/00-raw/
+8. copy all data separated by years, move each raw files into /year/00-raw/
 ```bash
 for file in *.fastq.gz; do mv "$file" "${file/_001.fastq.gz/.fastq.gz}"; done #rename so the script
 ```
 
-#run 01, libgcc-ng, libstdcxx-ng only exist for Linux, for mac
+9. run 01, libgcc-ng, libstdcxx-ng only exist for Linux, for mac
+```bash
 brew install gcc
-#01 still fails so install independently:
+```
+10. 01 still fails so install independently:
+```bash
 conda create -n cutadaptenv cutadapt
-#remove the '.' from .R1 and .R2 in 515FY926R.cfg
+```
+remove the '.' from .R1 and .R2 in 515FY926R.cfg
 
-#edit the script to add the variables and to specify
+11. edit the script to add the variables and to specify
 #rawFileEndingR1=R1.fastq.gz
 #rawFileEndingR2=R2.fastq.gz
 ```
@@ -88,66 +92,69 @@ nano split_pipeline/eASV-pipeline-for-515Y-926R/qiime2-2022.2-DADA2-SILVA138.1-P
 sbatch split_pipeline/eASV-pipeline-for-515Y-926R/qiime2-2022.2-DADA2-SILVA138.1-PR2_4.14.0/00-trimming-sorting-scripts/01-sort-16S-18S-bbsplit.sh
 ```
 
-#for the yers i ran bbsplit without correcting the tsv outputs:
+12. for the yers i ran bbsplit without correcting the tsv outputs:
 ```
 source split_pipeline/eASV-pipeline-for-515Y-926R/qiime2-2022.2-DADA2-SILVA138.1-PR2_4.14.0/02-utility-scripts/calc-EUK-fraction.sh > 230903-1126..EUKfrac-whole-dataset-after-bbpsplit.tsv
 ```
 
-#After bbsplit; cd into PROKS
-#create manifest
+## Analysis of prokaryotes and eukaryotes separately
+
+1. After bbsplit; cd into PROKS and create manifest file
 ```
 source split_pipeline/eASV-pipeline-for-515Y-926R/qiime2-2022.2-DADA2-SILVA138.1-PR2_4.14.0/01-prok-scripts/P00-create-manifest.sh
 ```
-#import to qiime
-#premierement build qiimes image
+2. import to qiime, premierement build qiimes image
 ```
 module load apptainer
 apptainer build qiime2-2023.5.sif docker://quay.io/qiime2/core:2023.5
 ```
-### PROKARYOTES
+then write import.sh, apptainer has a hard time with symlinks so $PWD has to be the physical PWD (pwd -P)
 
-#then write import.sh
-
-# apptainer has a hard time with symlinks so $PWD has to be the physical PWD (pwd -P)
-
-#then run import for each 02-PROKs
+3. then run import for each 02-PROKs
+```bash
 sbatch [[import.sh](http://import.sh/)](http://import.sh/)
+```
 
-#from julies to local
+4. from julies to local
 rsync -av larochelab:~/Diana/BB2014-2021a/raw_data/ rawdata
 #from local to compute can.
 rsync -av rawdata/ dhaider@cc:split_pipeline/rawdata
 
-#edited [[E03-bbduk-cut-reads.sh](http://e03-bbduk-cut-reads.sh/)](http://e03-bbduk-cut-reads.sh/) amd [[E04-fuse-EUKs-withoutNs.sh](http://e04-fuse-euks-withoutns.sh/)](http://e04-fuse-euks-withoutns.sh/) to include a line that uploads the bbmap module to run bbduk
+5. Edit E03-bbduk-cut-reads.sh to include a line that uploads the bbmap module to run bbduk
 
-#1.0 Inspect read quality
+6.  Inspect read quality
+```
 mkdir fastqc_out
 fastqc -t 1 raw_data/*.fastq.gz -o fastqc_out
 
 cd fastqc_out
 multiqc .
 cd ..
+```
 
-#2.0 Download qiime environment and activate
-#follow download instructions on https://docs.qiime2.org/2023.5/install/native/
+#2.0 Download qiime environment and activate, follow download instructions on https://docs.qiime2.org/2023.5/install/native/
+```
 source activate qiime2-2023.2
-
 mkdir reads_qza
+```
 
+```
 qiime tools import \
 --type SampleData[PairedEndSequencesWithQuality] \
 --input-path raw_data/ \
 --output-path reads_qza/reads.qza \
 --input-format CasavaOneEightSingleLanePerSampleDirFmt
+```
 
-mkdir reads_qza
-
+```
 qiime tools import \
 --type SampleData[PairedEndSequencesWithQuality] \
 --input-path raw_data/ \
 --output-path reads_qza/reads.qza \
 --input-format CasavaOneEightSingleLanePerSampleDirFmt
+```
 
+```
 qiime cutadapt trim-paired \
 --i-demultiplexed-sequences reads_qza/reads.qza \
 --p-cores 1 \
@@ -156,10 +163,11 @@ qiime cutadapt trim-paired \
 --p-discard-untrimmed \
 --p-no-indels \
 --o-trimmed-sequences reads_qza/reads_trimmed.qza
+```
 
-
+```
 wget https://data.qiime2.org/2023.5/common/silva-138-99-nb-classifier.qza
-
+```
 
 -B 2014/dada2_output:/inputs -B 2014:/class qiime2-2023.2.sif \
 qiime feature-classifier classify-sklearn --i-reads /inputs/representative_sequences.qza --i-classifier /class/silva-138-99-nb-classifier.qza --output-dir /outputs/taxa --verbose
